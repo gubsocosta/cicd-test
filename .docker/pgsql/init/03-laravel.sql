@@ -1,0 +1,3 @@
+CREATE USER laravel WITH PASSWORD 'secret';
+CREATE DATABASE laravel OWNER laravel;
+GRANT ALL PRIVILEGES ON DATABASE laravel TO laravel;

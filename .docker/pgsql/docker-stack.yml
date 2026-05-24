@@ -1,0 +1,34 @@
+networks:
+  webproxy:
+    external: true
+
+volumes:
+  pgsql_data:
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    hostname: "postgres.gubs.home"
+    networks:
+      - webproxy
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: ${PG_ADMIN_USER:-postgres}
+      POSTGRES_PASSWORD: ${PG_ADMIN_PASS:-postgres}
+    volumes:
+      - pgsql_data:/var/lib/postgresql
+      - ./init:/docker-entrypoint-initdb.d:ro
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+      resources:
+        limits:
+          memory: 1G
+        reservations:
+          memory: 512M
+      restart_policy:
+        condition: on-failure
+        delay: 10s
