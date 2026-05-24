@@ -6,7 +6,7 @@ networks:
 services:
   traefik:
     image: traefik:v3.7
-    hostname: "traefik.gubs.local"
+    hostname: "traefik.gubs.home"
     networks:
       - webproxy
     ports:
@@ -26,7 +26,10 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro   # Swarm API socket
       - $PWD/certs:/certs:ro
       - $PWD/dynamic:/dynamic:ro
+      - $PWD/logs:/logs:rw
     command:
+      - "--global.checknewversion=false"
+      - "--global.sendanonymoususage=false"
       # HTTP EntryPoint
       - "--entrypoints.web.address=:80"
 
@@ -38,6 +41,7 @@ services:
       # HTTPS EntryPoint
       - "--entrypoints.websecure.address=:443"
       - "--entrypoints.websecure.http.tls=true"
+      - "-entrpoints.name.http3"
 
       # Attach dynamic TLS file
       - "--providers.file.filename=/dynamic/tls.yml"
@@ -62,6 +66,8 @@ services:
       # Observability
       - "--log.level=INFO" # Set the Log Level e.g INFO, DEBUG
       - "--accesslog=true" # Enable Access Logs
+      - "--accesslog.format=json" # Use JSON format for Access Logs
+      - "--acesslog.filepath=/logs/access.log" # Write Access Logs to a file
       - "--metrics.prometheus=true"  # Enable Prometheus
     deploy:
       mode: replicated
@@ -73,7 +79,7 @@ services:
         - "traefik.enable=true"
 
         # Dashboard router
-        - "traefik.http.routers.traefik.rule=Host(`traefik.gubs.local`)"
+        - "traefik.http.routers.traefik.rule=Host(`traefik.gubs.home`)"
         - "traefik.http.routers.traefik.entrypoints=websecure"
         - "traefik.http.routers.traefik.service=api@internal"
         - "traefik.http.routers.traefik.tls=true"
@@ -102,13 +108,13 @@ services:
 
   whoami:
     image: traefik/whoami
-    hostname: "whoami.gubs.local"
+    hostname: "whoami.gubs.home"
     networks:
       - webproxy
     deploy:
       labels:
         - "traefik.enable=true"
-        - "traefik.http.routers.whoami.rule=Host(`whoami.gubs.local`)"
+        - "traefik.http.routers.whoami.rule=Host(`whoami.gubs.home`)"
         - "traefik.http.routers.whoami.entrypoints=web,websecure"
         - "traefik.http.routers.whoami.tls=true"
         - "traefik.http.services.whoami.loadbalancer.server.port=80"
