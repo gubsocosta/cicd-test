@@ -1,0 +1,66 @@
+networks:
+  webproxy:
+    driver: overlay
+    attachable: true
+
+volumes:
+  portainer_data:
+    driver: local
+
+services:
+  portainer:
+    image: portainer/portainer-ce:alpine-sts
+    hostname: "portainer.gubs.home"
+    networks:
+      - webproxy
+    command: -H tcp://tasks.agent_portainer:9001 --tlsskipverify
+    volumes:
+      - portainer_data:/data
+    ports:
+      - "9443:9443"
+      - "9000:9000"
+      - "8000:8000"
+    deploy:
+      mode: replicated
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.portainer.rule=Host(`portainer.gubs.home`)"
+        - "traefik.http.routers.portainer.entrypoints=websecure"
+        - "traefik.http.routers.portainer.tls=true"
+        - "traefik.http.services.portainer.loadbalancer.server.port=9443"
+        - "traefik.http.services.portainer.loadbalancer.server.scheme=https"
+      update_config:
+        parallelism: 1
+        delay: 10s
+      restart_policy:
+        condition: on-failure
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+        reservations:
+          cpus: "0.25"
+          memory: 128M
+
+  agent_portainer:
+    image: portainer/agent:alpine-sts
+    networks:
+      - webproxy
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /var/lib/docker/volumes:/var/lib/docker/volumes
+    deploy:
+      mode: global
+      placement:
+        constraints: [node.platform.os == linux]
+      resources:
+        limits:
+          cpus: "0.2"
+          memory: 128M
+        reservations:
+          cpus: "0.05"
+          memory: 32M
