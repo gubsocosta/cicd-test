@@ -1,0 +1,38 @@
+networks:
+  webproxy:
+    external: true
+
+volumes:
+  jenkins_home:
+
+services:
+  jenkins:
+    image: jenkins-custom:local
+    hostname: "jenkins.gubs.home"
+    networks:
+      - webproxy
+    environment:
+      JENKINS_OPTS: "--prefix=/"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 1G
+      restart_policy:
+        condition: on-failure
+        delay: 15s
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.jenkins.rule=Host(`jenkins.gubs.home`)"
+        - "traefik.http.routers.jenkins.entrypoints=websecure"
+        - "traefik.http.routers.jenkins.tls=true"
+        - "traefik.http.services.jenkins.loadbalancer.server.port=8080"
+        - "traefik.http.services.jenkins.loadbalancer.passHostHeader=true"
